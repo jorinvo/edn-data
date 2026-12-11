@@ -718,3 +718,16 @@ test('objectKeys as object', (t) => {
     },
   );
 });
+
+test('object maps retain key order and overwrite repeated keys', (t) => {
+  const parsed = parseEDNString('{"a" 1 "b" 2 "a" 3}', { mapAs: 'object' });
+
+  t.deepEqual(parsed, { a: 3, b: 2 });
+  t.deepEqual(Object.keys(parsed as object), ['a', 'b']);
+  t.deepEqual(Object.getOwnPropertyDescriptor(parsed, 'a'), {
+    configurable: true,
+    enumerable: true,
+    value: 3,
+    writable: true,
+  });
+});
