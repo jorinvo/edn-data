@@ -11,7 +11,7 @@ export {
   EDNTaggedVal,
   EDNObjectableVal,
 } from './types';
-export { parseEDNString } from './parse';
+export { parseEDNString, ParseOptions, ParsedEDN } from './parse';
 export {
   toEDNString,
   toEDNStringFromSimpleObject,

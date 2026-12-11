@@ -1,4 +1,55 @@
-import { EDNVal } from './types';
+import { EDNChar, EDNKeyword, EDNSymbol, EDNVal } from './types';
+
+interface ParsedEDNArray<O extends ParseOptions> extends Array<ParsedEDN<O>> {}
+interface ParsedEDNObject<O extends ParseOptions> {
+  [key: string]: ParsedEDN<O>;
+}
+
+type MapResult<O extends ParseOptions> = O['mapAs'] extends 'object'
+  ? ParsedEDNObject<O>
+  : O['mapAs'] extends 'map'
+    ? Map<ParsedEDN<O>, ParsedEDN<O>>
+    : { map: [ParsedEDN<O>, ParsedEDN<O>][] };
+
+type SetResult<O extends ParseOptions> = O['setAs'] extends 'array'
+  ? ParsedEDNArray<O>
+  : O['setAs'] extends 'set'
+    ? Set<ParsedEDN<O>>
+    : { set: ParsedEDNArray<O> };
+
+type ListResult<O extends ParseOptions> = O['listAs'] extends 'array'
+  ? ParsedEDNArray<O>
+  : { list: ParsedEDNArray<O> };
+
+type KeywordResult<O extends ParseOptions> = O['keywordAs'] extends 'string'
+  ? string
+  : EDNKeyword;
+
+type SymbolResult<O extends ParseOptions> = O['symbolAs'] extends 'string'
+  ? string
+  : EDNSymbol;
+
+type CharResult<O extends ParseOptions> = O['charAs'] extends 'string'
+  ? string
+  : EDNChar;
+
+export type ParsedEDN<O extends ParseOptions = Record<never, never>> =
+  | string
+  | number
+  | boolean
+  | null
+  | bigint
+  | Date
+  | ParsedEDNArray<O>
+  | MapResult<O>
+  | SetResult<O>
+  | ListResult<O>
+  | KeywordResult<O>
+  | SymbolResult<O>
+  | CharResult<O>
+  | (undefined extends O['tagHandlers']
+      ? { tag: string; val: ParsedEDN<O> }
+      : unknown);
 
 export interface ParseOptions {
   mapAs?: 'doubleArray' | 'object' | 'map';
@@ -408,10 +459,9 @@ export class EDNListParser {
   }
 }
 
-export const parseEDNString = (
-  edn: string,
-  parseOptions?: ParseOptions,
-): unknown => {
+export function parseEDNString<
+  O extends ParseOptions = Record<never, never>,
+>(edn: string, parseOptions?: O): ParsedEDN<O> {
   // TODO: Best to refactor to have a core parser wrapping in a list
   const parser = new EDNListParser(parseOptions);
   const [result] = parser.next('(' + edn + '\n)');
@@ -422,5 +472,5 @@ export const parseEDNString = (
   if (result === undefined) {
     return null;
   }
-  return result;
-};
+  return result as ParsedEDN<O>;
+}
