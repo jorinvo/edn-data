@@ -39,6 +39,21 @@ Install with:
 npm install edn-data
 ```
 
+### Native browser modules
+
+Without a bundler, serve `dist/browser.mjs` from the package and import it by
+URL. For example, if you serve it at `/vendor/edn-data/browser.mjs`:
+
+```html
+<script type="module">
+  import { parseEDNString } from '/vendor/edn-data/browser.mjs';
+
+  console.log(parseEDNString('[1 2 3]')); // [1, 2, 3]
+</script>
+```
+
+The browser module does not include the Node.js stream API.
+
 ### Parsing EDN
 
 By default parsing returns JSON-compatible data structures that can represent all of the rich EDN types.
