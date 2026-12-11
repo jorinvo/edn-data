@@ -206,6 +206,8 @@ export class EDNListParser {
           continue;
         }
         if (char === ';') {
+          this.match();
+          this.updateStack();
           this.mode = ParseMode.comment;
           continue;
         }

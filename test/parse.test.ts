@@ -493,6 +493,13 @@ test('map before string without space', (t) => {
 test('comment', (t) => {
   t.is(parseEDNString('; "hi"'), null);
 });
+test('comments separate adjacent tokens', (t) => {
+  t.deepEqual(parseEDNString('[1; first\n2]'), [1, 2]);
+  t.deepEqual(parseEDNString('[:a; comment\r\n:b]'), [
+    { key: 'a' },
+    { key: 'b' },
+  ]);
+});
 test('ignore comments', (t) => {
   t.is(
     parseEDNString(`
