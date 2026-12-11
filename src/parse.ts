@@ -261,7 +261,12 @@ export class EDNListParser {
                       };
                     }
                   }
-                  return { ...memo, [key]: value };
+                  return Object.defineProperty(memo, key, {
+                    configurable: true,
+                    enumerable: true,
+                    value,
+                    writable: true,
+                  });
                 }, {});
               } else if (this.mapAs === 'map') {
                 this.result = new Map(prevState[0]);
