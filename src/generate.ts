@@ -209,16 +209,14 @@ export const toEDNStringFromSimpleObject = (
 
   if (typeof value === 'object') {
     return `{${Object.entries(value)
-      .map(
-        ([k, v]: [string, EDNObjectableVal]) => {
-          if (options.keysAs !== 'string') {
-            validateKeywordName(k);
-          }
-          return `${
-            options.keysAs === 'string' ? JSON.stringify(k) : `:${k}`
-          } ${toEDNStringFromSimpleObject(v, options)}`;
-        },
-      )
+      .map(([k, v]: [string, EDNObjectableVal]) => {
+        if (options.keysAs !== 'string') {
+          validateKeywordName(k);
+        }
+        return `${
+          options.keysAs === 'string' ? JSON.stringify(k) : `:${k}`
+        } ${toEDNStringFromSimpleObject(v, options)}`;
+      })
       .join(' ')}}`;
   }
 

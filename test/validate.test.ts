@@ -48,8 +48,5 @@ test('tagValue rejects invalid tags', (t) => {
 });
 
 test('toEDNString validates embedded names', (t) => {
-  t.throws(
-    () => toEDNString({ key: '/bad' }),
-    { message: /Invalid keyword/ },
-  );
+  t.throws(() => toEDNString({ key: '/bad' }), { message: /Invalid keyword/ });
 });

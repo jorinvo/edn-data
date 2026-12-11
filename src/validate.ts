@@ -66,8 +66,6 @@ export const validateTagName = (name: string): void => {
   }
   validateSymbolName(name);
   if (!BUILTIN_TAGS.has(name) && !name.includes('/')) {
-    throw new Error(
-      `Invalid tag: #${name} (user tags must contain a prefix)`,
-    );
+    throw new Error(`Invalid tag: #${name} (user tags must contain a prefix)`);
   }
 };
