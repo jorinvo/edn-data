@@ -47,6 +47,7 @@ export type ParsedEDN<O extends ParseOptions = Record<never, never>> =
   | KeywordResult<O>
   | SymbolResult<O>
   | CharResult<O>
+  | { meta: ParsedEDN<O>; val: ParsedEDN<O> }
   | (undefined extends O['tagHandlers']
       ? { tag: string; val: ParsedEDN<O> }
       : unknown);
@@ -75,6 +76,7 @@ enum StackItem {
   map,
   set,
   tag,
+  meta,
 }
 const stringEscapeMap = {
   t: '\t',
@@ -168,6 +170,19 @@ export class EDNListParser {
           this.result = { tag: prevState, val: this.result };
         }
       }
+      this.updateStack();
+      return;
+    } else if (stackItem === StackItem.meta) {
+      if (prevState === null) {
+        // The value just parsed is the metadata; store it and wait for the
+        // form the metadata is attached to.
+        this.stack[this.stack.length - 1][1] = this.result;
+        this.result = undefined;
+        return;
+      }
+      // The value just parsed is the target; attach the stored metadata.
+      this.stack.pop();
+      this.result = { meta: prevState, val: this.result };
       this.updateStack();
       return;
     }
@@ -394,6 +409,14 @@ export class EDNListParser {
           this.updateStack();
           this.stack.push([StackItem.set, []]);
           this.state = '';
+          continue;
+        }
+        if (char === '^' && this.state === '') {
+          // Metadata: read the metadata form, then attach it to the next form.
+          this.match();
+          this.updateStack();
+          this.stack.push([StackItem.meta, null]);
+          this.result = undefined;
           continue;
         }
         if (char === '{') {

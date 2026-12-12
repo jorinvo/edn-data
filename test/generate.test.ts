@@ -70,3 +70,30 @@ test('toEDNStringFromSimpleObject readme sample', (t) => {
     '{:first 1 :second 2}',
   );
 });
+
+test('toEDNString metadata on symbol', (t) => {
+  t.is(
+    toEDNString({ meta: { key: 'dynamic' }, val: { sym: 'foo' } }),
+    '^:dynamic foo',
+  );
+});
+
+test('toEDNString metadata map', (t) => {
+  t.is(
+    toEDNString({
+      meta: { map: [[{ key: 'key' }, 'val']] },
+      val: { sym: 'foo' },
+    }),
+    '^{:key "val"} foo',
+  );
+});
+
+test('toEDNString chained metadata', (t) => {
+  t.is(
+    toEDNString({
+      meta: { key: 'once' },
+      val: { meta: { key: 'dynamic' }, val: { sym: 'foo' } },
+    }),
+    '^:once ^:dynamic foo',
+  );
+});
