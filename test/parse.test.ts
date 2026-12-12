@@ -738,3 +738,19 @@ test('object maps retain key order and overwrite repeated keys', (t) => {
     writable: true,
   });
 });
+
+test('parseEDNString narrows return type from options', (t) => {
+  const asObj = parseEDNString('{:a 1}', {
+    mapAs: 'object',
+    keywordAs: 'string',
+  });
+  const narrowedObj: Exclude<typeof asObj, string | number | boolean | null | bigint | Date | unknown[] | { set: unknown[] } | { list: unknown[] } | { sym: string } | { char: string } | { tag: string; val: unknown }> = { a: 1 };
+  t.deepEqual(asObj, narrowedObj);
+
+  const asMapSet = parseEDNString('#{1 2}', {
+    mapAs: 'map',
+    setAs: 'set',
+    listAs: 'array',
+  });
+  t.true(asMapSet instanceof Set);
+});
