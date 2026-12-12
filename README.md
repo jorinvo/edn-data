@@ -122,6 +122,21 @@ toEDNStringFromSimpleObject({ first: 1, second: 2 })
 '{:first 1 :second 2}'
 ```
 
+Metadata can be attached to any value using the EDN `^` reader macro. When
+parsing, metadata is exposed as a `{ meta, val }` wrapper. When generating,
+pass a `{ meta, val }` value to emit `^` metadata.
+
+```js
+import { parseEDNString, toEDNString } from 'edn-data';
+
+parseEDNString('^:dynamic foo')
+// Returns:
+{ meta: { key: 'dynamic' }, val: { sym: 'foo' } }
+
+toEDNString({ meta: { key: 'dynamic' }, val: { sym: 'foo' } })
+// Returns:
+'^:dynamic foo'
+```
 
 ## Development
 

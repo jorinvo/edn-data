@@ -4,6 +4,7 @@ import {
   EDNKeyword,
   EDNList,
   EDNMap,
+  EDNMetaVal,
   EDNSet,
   EDNSymbol,
   EDNTaggedVal,
@@ -45,6 +46,10 @@ const isEDNTaggedVal = (
   value: Record<string, EDNVal>,
 ): value is EDNTaggedVal => {
   return value.tag !== undefined;
+};
+
+const isEDNMetaVal = (value: Record<string, EDNVal>): value is EDNMetaVal => {
+  return value.meta !== undefined;
 };
 
 const isEDNChar = (value: Record<string, EDNVal>): value is EDNChar => {
@@ -146,6 +151,10 @@ export const toEDNString = (value: EDNVal): string => {
   if (isEDNTaggedVal(value)) {
     validateTagName(value.tag);
     return `#${value.tag} ${toEDNString(value.val)}`;
+  }
+
+  if (isEDNMetaVal(value)) {
+    return `^${toEDNString(value.meta)} ${toEDNString(value.val)}`;
   }
 
   if (isEDNChar(value)) {
