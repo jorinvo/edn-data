@@ -44,3 +44,16 @@ test('unicode escape split across chunks', (t) => {
   s.write('e9b")');
   t.deepEqual(s.read(), 'aéb');
 });
+
+test('UTF-8 characters split across byte chunks', (t) => {
+  const s = parseEDNListStream();
+  const bytes = Buffer.from('("café 😀" :end)');
+
+  for (const byte of bytes) {
+    s.write(Buffer.from([byte]));
+  }
+  s.end();
+
+  t.is(s.read(), 'café 😀');
+  t.deepEqual(s.read(), { key: 'end' });
+});
