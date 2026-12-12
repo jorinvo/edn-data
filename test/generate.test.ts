@@ -1,6 +1,10 @@
 import test from 'ava';
 
-import { toEDNString, toEDNStringFromSimpleObject } from '../src';
+import {
+  parseEDNString,
+  toEDNString,
+  toEDNStringFromSimpleObject,
+} from '../src';
 
 test('toEDNString crux', (t) => {
   t.is(
@@ -32,6 +36,13 @@ test('toEDNString named whitespace chars', (t) => {
   t.is(toEDNString({ char: '\t' }), '\\tab');
   t.is(toEDNString({ char: '\r' }), '\\return');
   t.is(toEDNString({ char: 'constructor' }), '\\constructor');
+});
+
+test('round-trips character literals that are also delimiters', (t) => {
+  for (const char of ',;"()[]{}') {
+    const value = [{ char }, { sym: 'after' }];
+    t.deepEqual(parseEDNString(toEDNString(value)), value, char);
+  }
 });
 
 test('non-finite numbers throw', (t) => {

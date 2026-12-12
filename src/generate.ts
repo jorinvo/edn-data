@@ -149,7 +149,11 @@ export const toEDNString = (value: EDNVal): string => {
   }
 
   if (isEDNChar(value)) {
-    return `\\${namedChars.get(value.char) || value.char}`;
+    const { char } = value;
+    if (char.length === 1 && ',;"()[]{}'.includes(char)) {
+      return `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`;
+    }
+    return `\\${namedChars.get(char) || char}`;
   }
 
   throw new TypeError(`Unknown type: ${JSON.stringify(value)}`);
