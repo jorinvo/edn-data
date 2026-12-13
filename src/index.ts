@@ -9,6 +9,7 @@ export {
   EDNSymbol,
   EDNList,
   EDNTaggedVal,
+  EDNMetaVal,
   EDNObjectableVal,
 } from './types';
 export { parseEDNString, ParseOptions, ParsedEDN } from './parse';

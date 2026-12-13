@@ -754,3 +754,56 @@ test('parseEDNString narrows return type from options', (t) => {
   });
   t.true(asMapSet instanceof Set);
 });
+
+test('metadata on symbol', (t) => {
+  t.deepEqual(parseEDNString('^:dynamic foo'), {
+    meta: { key: 'dynamic' },
+    val: { sym: 'foo' },
+  });
+});
+
+test('metadata on keyword', (t) => {
+  t.deepEqual(parseEDNString('^:once :bar'), {
+    meta: { key: 'once' },
+    val: { key: 'bar' },
+  });
+});
+
+test('metadata map as metadata', (t) => {
+  t.deepEqual(parseEDNString('^{:key val} foo'), {
+    meta: { map: [[{ key: 'key' }, { sym: 'val' }]] },
+    val: { sym: 'foo' },
+  });
+});
+
+test('metadata on vector element', (t) => {
+  t.deepEqual(parseEDNString('[^{:x 1} foo]'), [
+    { meta: { map: [[{ key: 'x' }, 1]] }, val: { sym: 'foo' } },
+  ]);
+});
+
+test('chained metadata', (t) => {
+  t.deepEqual(parseEDNString('^:once ^:dynamic foo'), {
+    meta: { key: 'once' },
+    val: {
+      meta: { key: 'dynamic' },
+      val: { sym: 'foo' },
+    },
+  });
+});
+
+test('metadata round-trips through toEDNString', (t) => {
+  const value: EDNVal = {
+    meta: { key: 'dynamic' },
+    val: { sym: 'foo' },
+  };
+  t.deepEqual(parseEDNString(toEDNString(value)), value);
+});
+
+test('metadata map round-trips through toEDNString', (t) => {
+  const value: EDNVal = {
+    meta: { map: [[{ key: 'key' }, 'val']] },
+    val: { sym: 'foo' },
+  };
+  t.deepEqual(parseEDNString(toEDNString(value)), value);
+});
