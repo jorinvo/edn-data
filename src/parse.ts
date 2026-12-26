@@ -249,6 +249,12 @@ export class EDNListParser {
       const char = str[i];
 
       if (this.mode === ParseMode.idle) {
+        if (this.state === '\\' && ',;"()[]{}'.includes(char)) {
+          // A delimiter right after a backslash is the character literal
+          // itself (\" \( \) \[ \] \{ \} \; \,), not a delimiter.
+          this.state += char;
+          continue;
+        }
         if (char === '"') {
           this.match();
           this.updateStack();
