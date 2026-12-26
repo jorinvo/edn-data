@@ -754,3 +754,14 @@ test('parseEDNString narrows return type from options', (t) => {
   });
   t.true(asMapSet instanceof Set);
 });
+test('char literals for delimiter characters', (t) => {
+  for (const c of ',;"()[]{}') {
+    t.deepEqual(parseEDNString(`\\${c}`), { char: c }, `lone \\${c}`);
+    t.deepEqual(
+      parseEDNString(`[\\${c} 1]`, { charAs: 'string' }),
+      [c, 1],
+      `\\${c} in vector`,
+    );
+    t.deepEqual(parseEDNString(toEDNString({ char: c })), { char: c });
+  }
+});
