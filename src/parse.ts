@@ -90,8 +90,7 @@ const hexRegex = /^[0-9a-fA-F]$/;
 const charUnicodeRegex = /^\\u[0-9a-fA-F]{4}$/;
 const intRegex = /^[-+]?(0|[1-9][0-9]*)$/;
 const bigintRegex = /^[-+]?(0|[1-9][0-9]*)N$/;
-const floatRegex =
-  /^[-+]?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?(0|[1-9][0-9]*))?M?$/;
+const floatRegex = /^[-+]?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?M?$/;
 
 const defaultTagHandlers = {
   inst: (val: EDNVal): Date => {
