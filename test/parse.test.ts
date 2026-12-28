@@ -63,6 +63,36 @@ test('unterminated input throws', (t) => {
   t.throws(() => parseEDNString('"abc'));
   t.throws(() => parseEDNString('#foo'));
 });
+test('mismatched closing delimiter throws', (t) => {
+  for (const edn of ['[1 2}', '[1 2)', '(1 2]', '(1 2}', '{:a 1]', '{:a 1)']) {
+    t.throws(() => parseEDNString(edn), {
+      message: `Unexpected closing delimiter: ${edn[edn.length - 1]}`,
+    });
+  }
+  t.throws(() => parseEDNString('#{1 2]'), {
+    message: 'Unexpected closing delimiter: ]',
+  });
+  t.throws(() => parseEDNString('[{:a (1 2]} 3)'), {
+    message: 'Unexpected closing delimiter: ]',
+  });
+  t.throws(() => parseEDNString('[1 #foo/bar]'), {
+    message: 'Unexpected closing delimiter: ]',
+  });
+});
+test('closing delimiter without an opening one throws', (t) => {
+  for (const edn of ['}', ']', ')', '1 }', '[1]]', '{:a 1}}', '(1))']) {
+    t.throws(() => parseEDNString(edn), {
+      message: `Unexpected closing delimiter: ${edn[edn.length - 1]}`,
+    });
+  }
+});
+test('closing delimiters in strings, chars and comments are ignored', (t) => {
+  t.deepEqual(parseEDNString('["}" \\} 1 ; )}]\n]', { charAs: 'string' }), [
+    '}',
+    '}',
+    1,
+  ]);
+});
 test('map with odd number of forms throws', (t) => {
   t.throws(() => parseEDNString('{:a}'));
   t.throws(() =>
