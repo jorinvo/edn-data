@@ -182,6 +182,11 @@ test('float E', (t) => {
 test('float e+', (t) => {
   t.is(parseEDNString('22.1e+2'), 2210);
 });
+test('float exponent with leading zeros', (t) => {
+  t.is(parseEDNString('1e-05'), 0.00001);
+  t.is(parseEDNString('1.5E+07'), 15000000);
+  t.is(parseEDNString('2e00M'), 2);
+});
 test('float E+', (t) => {
   t.is(parseEDNString('22.1E+2'), 2210);
 });
