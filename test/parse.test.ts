@@ -63,6 +63,36 @@ test('unterminated input throws', (t) => {
   t.throws(() => parseEDNString('"abc'));
   t.throws(() => parseEDNString('#foo'));
 });
+test('mismatched closing delimiter throws', (t) => {
+  for (const edn of ['[1 2}', '[1 2)', '(1 2]', '(1 2}', '{:a 1]', '{:a 1)']) {
+    t.throws(() => parseEDNString(edn), {
+      message: `Unexpected closing delimiter: ${edn[edn.length - 1]}`,
+    });
+  }
+  t.throws(() => parseEDNString('#{1 2]'), {
+    message: 'Unexpected closing delimiter: ]',
+  });
+  t.throws(() => parseEDNString('[{:a (1 2]} 3)'), {
+    message: 'Unexpected closing delimiter: ]',
+  });
+  t.throws(() => parseEDNString('[1 #foo/bar]'), {
+    message: 'Unexpected closing delimiter: ]',
+  });
+});
+test('closing delimiter without an opening one throws', (t) => {
+  for (const edn of ['}', ']', ')', '1 }', '[1]]', '{:a 1}}', '(1))']) {
+    t.throws(() => parseEDNString(edn), {
+      message: `Unexpected closing delimiter: ${edn[edn.length - 1]}`,
+    });
+  }
+});
+test('closing delimiters in strings, chars and comments are ignored', (t) => {
+  t.deepEqual(parseEDNString('["}" \\} 1 ; )}]\n]', { charAs: 'string' }), [
+    '}',
+    '}',
+    1,
+  ]);
+});
 test('map with odd number of forms throws', (t) => {
   t.throws(() => parseEDNString('{:a}'));
   t.throws(() =>
@@ -181,6 +211,11 @@ test('float E', (t) => {
 });
 test('float e+', (t) => {
   t.is(parseEDNString('22.1e+2'), 2210);
+});
+test('float exponent with leading zeros', (t) => {
+  t.is(parseEDNString('1e-05'), 0.00001);
+  t.is(parseEDNString('1.5E+07'), 15000000);
+  t.is(parseEDNString('2e00M'), 2);
 });
 test('float E+', (t) => {
   t.is(parseEDNString('22.1E+2'), 2210);
@@ -754,6 +789,16 @@ test('parseEDNString narrows return type from options', (t) => {
   });
   t.true(asMapSet instanceof Set);
 });
+test('char literals for delimiter characters', (t) => {
+  for (const c of ',;"()[]{}') {
+    t.deepEqual(parseEDNString(`\\${c}`), { char: c }, `lone \\${c}`);
+    t.deepEqual(
+      parseEDNString(`[\\${c} 1]`, { charAs: 'string' }),
+      [c, 1],
+      `\\${c} in vector`,
+    );
+    t.deepEqual(parseEDNString(toEDNString({ char: c })), { char: c });
+  }
 
 test('metadata on symbol', (t) => {
   t.deepEqual(parseEDNString('^:dynamic foo'), {
