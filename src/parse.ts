@@ -174,6 +174,14 @@ export class EDNListParser {
     this.result = undefined;
   }
 
+  popCollection(char: string, ...expected: StackItem[]) {
+    const item = this.stack[this.stack.length - 1];
+    if (item === undefined || !expected.includes(item[0])) {
+      throw new Error(`Unexpected closing delimiter: ${char}`);
+    }
+    return this.stack.pop();
+  }
+
   match(): void {
     if (this.state === 'nil') {
       // nil
@@ -275,70 +283,72 @@ export class EDNListParser {
         if (char === '}') {
           this.match();
           this.updateStack();
-          if (this.stack.length !== 0) {
-            const [stackItem, prevState] = this.stack.pop();
-            if (stackItem === StackItem.map) {
-              // TODO: What if map is closed too early?
-              if (prevState[1].length > 0) {
-                throw new Error(
-                  'Map literal must contain an even number of forms',
-                );
-              }
-              if (this.mapAs === 'object') {
-                this.result = prevState[0].reduce((memo, [k, v]) => {
-                  let key = k;
-                  let value = v;
-                  /**
-                   * This setting ensures the back-compatibility
-                   *
-                   * The problem: Our EDN source will provide me the following
-                   * [407 {:someKey "lovely-value"}] #{123}
-                   *
-                   * The existing behavior will serialize that to:
-                   * [407,[object Object]]: [123]
-                   * which is both invalid and prone to key clashes
-                   *
-                   * In presence of the new option the whole key will be stringified as JSON to resolve both problems.
-                   * '[407,{"someKey":"lovely-value"}]': [123]
-                   *
-                   * That will make the key unique and readable and won't change the value format
-                   *
-                   * For option value 'object' we will go one step further to wrap the pair in easy to access object
-                   *
-                   * '[407,{"someKey":"lovely-value"}]': {
-                   *    key: [407, {someKey: "lovey-value"}],
-                   *    value: [123]
-                   * }
-                   */
-                  if (typeof k === 'object' && this.objectKeysAs) {
-                    key = JSON.stringify(k);
-                    if (this.objectKeysAs === 'object') {
-                      value = {
-                        key: k,
-                        value,
-                      };
-                    }
+          const [stackItem, prevState] = this.popCollection(
+            char,
+            StackItem.map,
+            StackItem.set,
+          );
+          if (stackItem === StackItem.map) {
+            // TODO: What if map is closed too early?
+            if (prevState[1].length > 0) {
+              throw new Error(
+                'Map literal must contain an even number of forms',
+              );
+            }
+            if (this.mapAs === 'object') {
+              this.result = prevState[0].reduce((memo, [k, v]) => {
+                let key = k;
+                let value = v;
+                /**
+                 * This setting ensures the back-compatibility
+                 *
+                 * The problem: Our EDN source will provide me the following
+                 * [407 {:someKey "lovely-value"}] #{123}
+                 *
+                 * The existing behavior will serialize that to:
+                 * [407,[object Object]]: [123]
+                 * which is both invalid and prone to key clashes
+                 *
+                 * In presence of the new option the whole key will be stringified as JSON to resolve both problems.
+                 * '[407,{"someKey":"lovely-value"}]': [123]
+                 *
+                 * That will make the key unique and readable and won't change the value format
+                 *
+                 * For option value 'object' we will go one step further to wrap the pair in easy to access object
+                 *
+                 * '[407,{"someKey":"lovely-value"}]': {
+                 *    key: [407, {someKey: "lovey-value"}],
+                 *    value: [123]
+                 * }
+                 */
+                if (typeof k === 'object' && this.objectKeysAs) {
+                  key = JSON.stringify(k);
+                  if (this.objectKeysAs === 'object') {
+                    value = {
+                      key: k,
+                      value,
+                    };
                   }
-                  return Object.defineProperty(memo, key, {
-                    configurable: true,
-                    enumerable: true,
-                    value,
-                    writable: true,
-                  });
-                }, {});
-              } else if (this.mapAs === 'map') {
-                this.result = new Map(prevState[0]);
-              } else {
-                this.result = { map: prevState[0] };
-              }
+                }
+                return Object.defineProperty(memo, key, {
+                  configurable: true,
+                  enumerable: true,
+                  value,
+                  writable: true,
+                });
+              }, {});
+            } else if (this.mapAs === 'map') {
+              this.result = new Map(prevState[0]);
             } else {
-              if (this.setAs === 'array') {
-                this.result = prevState;
-              } else if (this.setAs === 'set') {
-                this.result = new Set(prevState);
-              } else {
-                this.result = { set: prevState };
-              }
+              this.result = { map: prevState[0] };
+            }
+          } else {
+            if (this.setAs === 'array') {
+              this.result = prevState;
+            } else if (this.setAs === 'set') {
+              this.result = new Set(prevState);
+            } else {
+              this.result = { set: prevState };
             }
           }
           this.updateStack();
@@ -347,7 +357,7 @@ export class EDNListParser {
         if (char === ']') {
           this.match();
           this.updateStack();
-          const [, prevState] = this.stack.pop();
+          const [, prevState] = this.popCollection(char, StackItem.vector);
           this.result = prevState;
           this.updateStack();
           continue;
@@ -362,7 +372,7 @@ export class EDNListParser {
             this.done = true;
             return values;
           }
-          const [, prevState] = this.stack.pop();
+          const [, prevState] = this.popCollection(char, StackItem.list);
           if (this.listAs === 'array') {
             this.result = prevState;
           } else {
@@ -469,11 +479,19 @@ export function parseEDNString<
 >(edn: string, parseOptions?: O): ParsedEDN<O> {
   // TODO: Best to refactor to have a core parser wrapping in a list
   const parser = new EDNListParser(parseOptions);
-  const [result] = parser.next('(' + edn + '\n)');
-  // TODO: What if !parse.isDone()?
+  const values = parser.next('(' + edn + '\n');
+  if (parser.isDone()) {
+    // The input itself closed the wrapping list
+    throw new Error('Unexpected closing delimiter: )');
+  }
+  if (parser.stack.length > 0) {
+    throw new Error('Unexpected end of EDN input');
+  }
+  values.push(...parser.next(')'));
   if (!parser.isDone()) {
     throw new Error('Unexpected end of EDN input');
   }
+  const [result] = values;
   if (result === undefined) {
     return null;
   }
