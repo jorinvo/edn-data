@@ -1,6 +1,12 @@
 import test from 'ava';
 
-import { tagValue, toEDNString, toKeyword, toSymbol } from '../src';
+import {
+  parseEDNString,
+  tagValue,
+  toEDNString,
+  toKeyword,
+  toSymbol,
+} from '../src';
 
 test('toSymbol accepts valid symbols', (t) => {
   t.deepEqual(toSymbol('foo'), { sym: 'foo' });
@@ -16,6 +22,28 @@ test('toSymbol rejects invalid symbols', (t) => {
   t.throws(() => toSymbol('foo/'), { message: /Invalid symbol/ });
   t.throws(() => toSymbol('.1'), { message: /Invalid symbol/ });
   t.throws(() => toSymbol('foo bar'), { message: /Invalid character/ });
+});
+
+test('toSymbol rejects names that are read as other values', (t) => {
+  for (const name of ['nil', 'true', 'false']) {
+    t.throws(() => toSymbol(name), { message: /Invalid symbol/ });
+    t.throws(() => toEDNString({ sym: name }), { message: /Invalid symbol/ });
+    t.deepEqual(toKeyword(name), { key: name });
+  }
+});
+
+test('names with : and # after a prefix round-trip', (t) => {
+  for (const edn of [
+    'my-ns/foo#',
+    'my:ns/foo:bar',
+    ':my-ns/foo:bar',
+    ':ns:sub/name',
+    '#my-ns/tag# 1',
+  ]) {
+    t.is(toEDNString(parseEDNString(edn)), edn);
+  }
+  t.throws(() => toSymbol('my-ns/:foo'), { message: /Invalid character/ });
+  t.throws(() => toSymbol('my-ns/#foo'), { message: /Invalid character/ });
 });
 
 test('toKeyword accepts valid keywords', (t) => {

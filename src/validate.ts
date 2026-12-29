@@ -2,7 +2,10 @@ const CONSTITUENT = /[a-zA-Z0-9.*+!_?$%&<>=-]/;
 
 const BUILTIN_TAGS = new Set(['inst', 'uuid']);
 
-const validatePart = (part: string, allowColonHash: boolean): void => {
+// These are read as values, not as symbols
+const RESERVED_NAMES = new Set(['nil', 'true', 'false']);
+
+const validatePart = (part: string): void => {
   for (let i = 0; i < part.length; i++) {
     const c = part[i];
     if (i === 0 && (c === ':' || c === '#')) {
@@ -11,14 +14,14 @@ const validatePart = (part: string, allowColonHash: boolean): void => {
     if (CONSTITUENT.test(c)) {
       continue;
     }
-    if (allowColonHash && i > 0 && (c === ':' || c === '#')) {
+    if (i > 0 && (c === ':' || c === '#')) {
       continue;
     }
     throw new Error(`Invalid character '${c}' in name`);
   }
 };
 
-export const validateSymbolName = (name: string): void => {
+const validateName = (name: string): void => {
   if (name === '/') {
     return;
   }
@@ -46,25 +49,32 @@ export const validateSymbolName = (name: string): void => {
     if (prefix === '' || suffix === '') {
       throw new Error(`Invalid symbol: ${name}`);
     }
-    validatePart(prefix, false);
-    validatePart(suffix, false);
+    validatePart(prefix);
+    validatePart(suffix);
     return;
   }
-  validatePart(name, true);
+  validatePart(name);
+};
+
+export const validateSymbolName = (name: string): void => {
+  if (RESERVED_NAMES.has(name)) {
+    throw new Error(`Invalid symbol: ${name}`);
+  }
+  validateName(name);
 };
 
 export const validateKeywordName = (name: string): void => {
   if (name.startsWith('/') || name.startsWith(':') || name === '/') {
     throw new Error(`Invalid keyword: :${name}`);
   }
-  validateSymbolName(name);
+  validateName(name);
 };
 
 export const validateTagName = (name: string): void => {
   if (!/^[a-zA-Z]/.test(name)) {
     throw new Error(`Invalid tag: #${name}`);
   }
-  validateSymbolName(name);
+  validateName(name);
   if (!BUILTIN_TAGS.has(name) && !name.includes('/')) {
     throw new Error(`Invalid tag: #${name} (user tags must contain a prefix)`);
   }
