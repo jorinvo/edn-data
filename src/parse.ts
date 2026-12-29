@@ -182,6 +182,17 @@ export class EDNListParser {
     return this.stack.pop();
   }
 
+  startCollection(item: StackItem, content: unknown[], values: unknown[]) {
+    this.match();
+    this.updateStack();
+    if (this.stack.length === 0 && this.result !== undefined) {
+      // A top-level value directly before the collection, as in (1[2])
+      values.push(this.result);
+      this.result = undefined;
+    }
+    this.stack.push([item, content]);
+  }
+
   match(): void {
     if (this.state === 'nil') {
       // nil
@@ -382,18 +393,14 @@ export class EDNListParser {
           continue;
         }
         if (char === '[') {
-          this.match();
-          this.updateStack();
-          this.stack.push([StackItem.vector, []]);
+          this.startCollection(StackItem.vector, [], values);
           continue;
         } else if (char === '(') {
           if (!this.started) {
             this.started = true;
             continue;
           }
-          this.match();
-          this.updateStack();
-          this.stack.push([StackItem.list, []]);
+          this.startCollection(StackItem.list, [], values);
           continue;
         }
         const statePlusChar = this.state + char;
@@ -405,16 +412,12 @@ export class EDNListParser {
         }
         if (statePlusChar.endsWith('#{')) {
           this.state = this.state.slice(0, -1);
-          this.match();
-          this.updateStack();
-          this.stack.push([StackItem.set, []]);
+          this.startCollection(StackItem.set, [], values);
           this.state = '';
           continue;
         }
         if (char === '{') {
-          this.match();
-          this.updateStack();
-          this.stack.push([StackItem.map, [[], []]]);
+          this.startCollection(StackItem.map, [[], []], values);
           this.state = '';
           continue;
         }
