@@ -79,3 +79,23 @@ test('collection directly after a value in separate chunks', async (t) => {
   }
   t.deepEqual(await streamToArray(s), [1, [2], 3]);
 });
+
+test('input that ends before the list is closed', async (t) => {
+  for (const input of ['(1 2', '(1 [2 3', '(1 "2)', '(']) {
+    const s = parseEDNListStream();
+    const result = streamToArray(s);
+    s.end(input);
+    await t.throwsAsync(result, {
+      message: 'Unexpected end of EDN input',
+    });
+  }
+});
+
+test('invalid input is reported as a stream error', async (t) => {
+  const s = parseEDNListStream();
+  const result = streamToArray(s);
+  t.notThrows(() => s.end('(1 2]'));
+  await t.throwsAsync(result, {
+    message: 'Unexpected closing delimiter: ]',
+  });
+});

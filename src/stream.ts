@@ -13,12 +13,26 @@ export class ParseEDNListSteam extends stream.Transform {
   }
 
   _transform(chunk: Buffer, encoding, callback): void {
-    const values = this.parser.next(this.decoder.write(chunk));
+    let values: unknown[];
+    try {
+      values = this.parser.next(this.decoder.write(chunk));
+    } catch (error) {
+      callback(error);
+      return;
+    }
     for (const val of values) {
       this.push(val);
     }
     if (this.parser.isDone()) {
       this.push(null);
+    }
+    callback();
+  }
+
+  _flush(callback): void {
+    if (this.parser.started && !this.parser.isDone()) {
+      callback(new Error('Unexpected end of EDN input'));
+      return;
     }
     callback();
   }
