@@ -101,6 +101,14 @@ const defaultTagHandlers = {
   },
 };
 
+// JSON has no BigInt and writes every Set as {}
+const objectKeyReplacer = (_key: string, value: unknown): unknown => {
+  if (typeof value === 'bigint') {
+    return `${value}N`;
+  }
+  return value instanceof Set ? { set: [...value] } : value;
+};
+
 export class EDNListParser {
   stack = [];
   mode = ParseMode.idle;
@@ -339,7 +347,7 @@ export class EDNListParser {
                  * }
                  */
                 if (typeof k === 'object' && this.objectKeysAs) {
-                  key = JSON.stringify(k);
+                  key = JSON.stringify(k, objectKeyReplacer);
                   if (this.objectKeysAs === 'object') {
                     value = {
                       key: k,
