@@ -7,7 +7,7 @@
 
 - Support TypeScript with a strictly typed interface
 - Support the rich EDN types
-- Allow working with plain data in JavaScript, so everything can also be serialized to JSON
+- Allow working with plain data in JavaScript, so everything except `bigint` can also be serialized to JSON
 - Support modern JavaScript types such as `Map`, `Set` and `bigint`
 - Support streaming EDN lists as standard [Node stream](https://nodejs.org/api/stream.html) in Node.js
 - Have a solution that works in Node.js and in browsers
@@ -56,7 +56,7 @@ The browser module does not include the Node.js stream API.
 
 ### Parsing EDN
 
-By default parsing returns JSON-compatible data structures that can represent all of the rich EDN types.
+By default parsing returns data structures that can represent all of the rich EDN types and are JSON-compatible, with one exception: integers with the `N` suffix and integers outside JavaScript's safe range are returned as `bigint`, and `JSON.stringify` throws on those unless you give it a replacer that converts them.
 
 There are options to make it easier to parse simpler types.
 
