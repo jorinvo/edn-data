@@ -57,3 +57,25 @@ test('UTF-8 characters split across byte chunks', (t) => {
   t.is(s.read(), 'café 😀');
   t.deepEqual(s.read(), { key: 'end' });
 });
+
+test('collection directly after a value', async (t) => {
+  const read = (edn: string) => {
+    const s = parseEDNListStream({ listAs: 'array', setAs: 'array' });
+    s.write(edn);
+    return streamToArray(s);
+  };
+  t.deepEqual(await read('(1[2])'), [1, [2]]);
+  t.deepEqual(await read('(1[])'), [1, []]);
+  t.deepEqual(await read('(hi())'), [{ sym: 'hi' }, []]);
+  t.deepEqual(await read('(1#{2})'), [1, [2]]);
+  t.deepEqual(await read('(1{})'), [1, { map: [] }]);
+  t.deepEqual(await read('(#foo/bar[1])'), [{ tag: 'foo/bar', val: [1] }]);
+});
+
+test('collection directly after a value in separate chunks', async (t) => {
+  const s = parseEDNListStream();
+  for (const char of '(1[2]3)') {
+    s.write(char);
+  }
+  t.deepEqual(await streamToArray(s), [1, [2], 3]);
+});
