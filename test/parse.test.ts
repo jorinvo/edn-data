@@ -778,6 +778,32 @@ test('objectKeys as object', (t) => {
   );
 });
 
+test('objectKeys with bigints', (t) => {
+  t.deepEqual(
+    parseEDNString('{[1N {:a -2N}] 1}', {
+      keywordAs: 'string',
+      mapAs: 'object',
+      objectKeysAs: 'string',
+    }),
+    { '["1N",{"a":"-2N"}]': 1 },
+  );
+});
+
+test('objectKeys with sets as Set', (t) => {
+  t.deepEqual(
+    parseEDNString('{#{1} "a" #{2 #{3}} "b" [#{}] "c"}', {
+      mapAs: 'object',
+      setAs: 'set',
+      objectKeysAs: 'string',
+    }),
+    {
+      '{"set":[1]}': 'a',
+      '{"set":[2,{"set":[3]}]}': 'b',
+      '[{"set":[]}]': 'c',
+    },
+  );
+});
+
 test('object maps retain key order and overwrite repeated keys', (t) => {
   const parsed = parseEDNString('{"a" 1 "b" 2 "a" 3}', { mapAs: 'object' });
 
