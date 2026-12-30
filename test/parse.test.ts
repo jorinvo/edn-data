@@ -661,6 +661,23 @@ test('discard tag', (t) => {
   t.deepEqual(parseEDNString('#_  #ns.a/tag :key'), null);
   t.deepEqual(parseEDNString('#_#ns.a/tag :key'), null);
 });
+test('discard does not call tag handlers', (t) => {
+  const calls = [];
+  const options = {
+    tagHandlers: {
+      'my/tag': (val) => {
+        calls.push(val);
+        return val;
+      },
+    },
+  };
+  t.deepEqual(parseEDNString('[1 #_ #my/tag 2 #my/tag 3]', options), [1, 3]);
+  t.deepEqual(parseEDNString('[1 #_ [#my/tag 2] 3]', options), [1, 3]);
+  t.deepEqual(parseEDNString('[1 #_ {:a #my/tag 2} 3]', options), [1, 3]);
+  t.deepEqual(parseEDNString('[#_ #_ #my/tag 2 #my/tag 3 4]', options), [4]);
+  t.deepEqual(calls, [3]);
+  t.deepEqual(parseEDNString('[1 #_ #inst 2 3]'), [1, 3]);
+});
 test('multiple discards', (t) => {
   t.deepEqual(parseEDNString('#_ #_ #_ 1 2 3'), null);
 });

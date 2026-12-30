@@ -108,6 +108,8 @@ export class EDNListParser {
   result: unknown;
   started = false;
   done = false;
+  // Number of discards (#_) that are still waiting for their element to end
+  openDiscards = 0;
 
   mapAs: ParseOptions['mapAs'];
   setAs: ParseOptions['setAs'];
@@ -158,7 +160,11 @@ export class EDNListParser {
     } else if (stackItem === StackItem.tag) {
       this.stack.pop();
       if (prevState === '_') {
+        this.openDiscards--;
         this.result = undefined;
+      } else if (this.openDiscards > 0) {
+        // Tag handlers must not be called for elements that get discarded.
+        this.result = null;
       } else {
         const tagHandler = this.tagHandlers[prevState];
         if (tagHandler) {
@@ -399,6 +405,7 @@ export class EDNListParser {
         const statePlusChar = this.state + char;
         if (statePlusChar === '#_') {
           this.stack.push([StackItem.tag, char]);
+          this.openDiscards++;
           this.result = undefined;
           this.state = '';
           continue;
