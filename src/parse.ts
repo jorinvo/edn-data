@@ -228,7 +228,8 @@ export class EDNListParser {
       this.result = undefined;
     } else if (intRegex.test(this.state)) {
       // Int
-      this.result = parseInt(this.state, 10);
+      const value = parseInt(this.state, 10);
+      this.result = Number.isSafeInteger(value) ? value : BigInt(this.state);
     } else if (floatRegex.test(this.state)) {
       // Float
       this.result = parseFloat(this.state);

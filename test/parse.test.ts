@@ -242,6 +242,34 @@ test('bigint -', (t) => {
   );
 });
 
+test('integers at the safe limits', (t) => {
+  t.is(parseEDNString('9007199254740991'), 9007199254740991);
+  t.is(parseEDNString('-9007199254740991'), -9007199254740991);
+});
+test('integers just outside the safe limits', (t) => {
+  t.deepEqual(parseEDNString('[9007199254740992 -9007199254740992]'), [
+    9007199254740992n,
+    -9007199254740992n,
+  ]);
+});
+test('long integer with a plus sign', (t) => {
+  t.is(
+    parseEDNString('+1234578901234567890124356780123456789'),
+    1234578901234567890124356780123456789n,
+  );
+});
+test('distinct large integer keys in a Map', (t) => {
+  t.deepEqual(
+    parseEDNString('{9007199254740992 "first" 9007199254740993 "second"}', {
+      mapAs: 'map',
+    }),
+    new Map([
+      [9007199254740992n, 'first'],
+      [9007199254740993n, 'second'],
+    ]),
+  );
+});
+
 test('nil', (t) => {
   t.is(parseEDNString('nil'), null);
 });
