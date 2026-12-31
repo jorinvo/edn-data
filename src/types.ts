@@ -1,4 +1,4 @@
-export type EDNVal = EDNTaggableVal | EDNTaggedVal | Date;
+export type EDNVal = EDNTaggableVal | EDNTaggedVal | EDNMetaVal | Date;
 
 export type EDNTaggableVal =
   | EDNMap
@@ -14,7 +14,8 @@ export type EDNTaggableVal =
   | EDNKeyword
   | EDNChar
   | EDNSymbol
-  | EDNList;
+  | EDNList
+  | EDNMetaVal;
 
 export type EDNMap = { map: [EDNVal, EDNVal][] };
 export type EDNVector = EDNVal[];
@@ -24,6 +25,7 @@ export type EDNChar = { char: string };
 export type EDNSymbol = { sym: string };
 export type EDNList = { list: EDNVal[] };
 export type EDNTaggedVal = { tag: string; val: EDNVal };
+export type EDNMetaVal = { meta: EDNVal; val: EDNVal };
 
 export type EDNObjectableVal =
   | string
